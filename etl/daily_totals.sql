@@ -5,10 +5,14 @@ SELECT
     p.user_id,
     SUM(p.amount_cents) AS total_cents,
     COUNT(*)            AS payment_count
-FROM payments p
-JOIN payment_events e
-    ON e.payment_id = p.payment_id
-   AND e.event_type = 'settled'
-WHERE date(p.created_at) BETWEEN :day AND date(:day, '+1 day')
+FROM payments AS p
+WHERE p.status = 'completed'
+  AND date(p.created_at) = :day
+  AND EXISTS (
+      SELECT 1
+      FROM payment_events AS e
+      WHERE e.payment_id = p.payment_id
+        AND e.event_type = 'settled'
+  )
 GROUP BY p.user_id
 ORDER BY p.user_id
